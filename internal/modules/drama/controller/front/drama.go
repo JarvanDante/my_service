@@ -3,9 +3,12 @@ package front
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/gogf/gf/v2/errors/gcode"
 	"github.com/gogf/gf/v2/errors/gerror"
+	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
 
 	v1 "github.com/JarvanDante/my_service/api/front/drama/v1"
@@ -160,4 +163,41 @@ func (c *Controller) ModuleRefresh(ctx context.Context, req *v1.ModuleRefreshReq
 		return nil, err
 	}
 	return &v1.ModuleRefreshRes{FrontModuleItem: toFrontModule(d)}, nil
+}
+
+func (c *Controller) Sitemap(r *ghttp.Request) {
+	ctx := r.Context()
+	base := strings.TrimRight(g.Cfg().MustGet(ctx, "play_gateway.base_url", "").String(), "/")
+	if base == "" {
+		scheme := "http"
+		if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+			scheme = "https"
+		}
+		base = scheme + "://" + r.Host
+	}
+	ids := make([]int64, 0)
+	for page := 1; ; page++ {
+		list, total, err := c.svc.FrontList(ctx, service.ListFilter{Page: page, Size: 100})
+		if err != nil {
+			r.Response.WriteStatus(500)
+			return
+		}
+		for _, d := range list {
+			ids = append(ids, d.Id)
+		}
+		if len(list) == 0 || page*100 >= total {
+			break
+		}
+	}
+	var b strings.Builder
+	b.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n")
+	b.WriteString("  <url>\n    <loc>" + base + "/drama</loc>\n  </url>\n")
+	b.WriteString("  <url>\n    <loc>" + base + "/video</loc>\n  </url>\n")
+	for _, id := range ids {
+		b.WriteString("  <url>\n    <loc>" + base + "/drama/" + fmt.Sprintf("%d", id) + "</loc>\n  </url>\n")
+	}
+	b.WriteString("</urlset>\n")
+	r.Response.Header().Set("Content-Type", "application/xml; charset=utf-8")
+	r.Response.Header().Set("Cache-Control", "no-store")
+	r.Response.Write(b.String())
 }

@@ -10,6 +10,10 @@ import (
 	"github.com/JarvanDante/my_service/internal/shared/middleware"
 )
 
+func Sitemap(r *ghttp.Request) {
+	front.New(logic.New(), logic.NewCategory(), logic.NewModule()).Sitemap(r)
+}
+
 // RegisterFront 列表/详情/选集/播放公开(带登录态返回解锁态)，单集购买需登录。
 func RegisterFront(group *ghttp.RouterGroup) {
 	ctrl := front.New(logic.New(), logic.NewCategory(), logic.NewModule())

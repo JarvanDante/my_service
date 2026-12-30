@@ -48,6 +48,7 @@ import (
 // mountFront 前台路由统一装配(一体化 Main 与独立 FrontAPI 共用, 单一维护点)。
 // 加新前台模块、或大改起新版本(/front/v2), 都只改这里一处, 两个入口自动生效。
 func mountFront(s *ghttp.Server) {
+	s.BindHandler("/sitemap.xml", dramamod.Sitemap)
 	// ---- v1 ----
 	s.Group("/front/v1", func(group *ghttp.RouterGroup) {
 		group.Middleware(middleware.RateLimit)
